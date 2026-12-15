@@ -101,6 +101,7 @@ mark{background:var(--nobg);color:inherit;border-bottom:2px solid var(--no);padd
 <div id="lb" role="dialog" aria-modal="true" aria-label="Enlarged image"><button class="btn alt" id="lbx" style="color:#fff;border-color:#fff">Close</button><img id="lbi" alt=""><p id="lbc"></p></div>
 <script src="data.js"></script>
 <script src="more.js"></script>
+<script src="imgs.js"></script>
 <script>
 {
 const SECS=(typeof SECTIONS!=='undefined')?SECTIONS:[['Parasites and vectors',GROUPS.slice()]];
@@ -216,7 +217,7 @@ function show(){
   const firstRep=q.rep&&!(R.qs[R.i-1]&&R.qs[R.i-1].rep);
   app.innerHTML=`<div class="meta">Question ${R.i+1} of ${R.qs.length} · ${R.right} right</div><div class="prog"><i style="width:${pct}%"></i></div>
   ${firstRep?`<div class="again">You've seen all ${R.unique}. Here they come again in a new order: this pass is where it sticks.</div>`:''}
-  <div class="card">${q.img?`<img class="pic" src="img/${q.img[0]}.jpg" alt="Image to identify">`:''}
+  <div class="card">${q.img?`<img class="pic" src="${IM(q.img[0])}" alt="Image to identify">`:''}
   ${q.stem?`<p class="stem">${esc(q.stem)}</p>`:''}${q.lead?`<p class="stem"><b>${esc(q.lead)}</b></p>`:''}
   ${S.recall?`<div id="rv"><p class="meta">Say your answer out loud first.</p><button class="btn" id="showch">Show choices</button></div>`:''}
   <div class="ch" id="ch" ${S.recall?'hidden':''}>${q.ch.map((c,i)=>`<button data-i="${i}">${esc(c.t)}<span class="tag"></span></button>`).join('')}</div>
@@ -248,7 +249,7 @@ function answer(i){
   else{const o=q.ans;h+=orgBlock(o);src=o.src;
     if(q.img)h+=`<p class="meta" style="margin:4px 0">In the picture: ${esc(q.img[1])}</p>`;
     if(!ok&&c.o&&c.o!==o.id&&OB[c.o]){const w=OB[c.o];h+=`<div class="cross">You picked <b>${esc(w.n)}</b>. Its story: ${esc(w.l[0])}${w.look?' <br>Tell them apart: '+esc(w.look):''}</div>`}
-    if(!ok&&!q.img&&o.img&&o.img.length)h+=`<div class="thumbs">${o.img.map(im=>`<figure><img src="img/${im[0]}.jpg" alt="" data-cap="${esc(im[1])}"><figcaption>${esc(im[1])}</figcaption></figure>`).join('')}</div>`;}
+    if(!ok&&!q.img&&o.img&&o.img.length)h+=`<div class="thumbs">${o.img.map(im=>`<figure><img src="${IM(im[0])}" alt="" data-cap="${esc(im[1])}"><figcaption>${esc(im[1])}</figcaption></figure>`).join('')}</div>`;}
   h+=slidesHtml(src);
   h+=`<div class="next"><button class="btn" id="nx">${R.i+1<R.qs.length?'Next question':'See results'}</button></div>`;
   $('#ex').innerHTML=`<div class="exp">${h}</div>`;
@@ -263,13 +264,14 @@ function done(){
   <div class="bar"><button class="btn" id="ag">New round</button>${weakIds().length?`<button class="btn alt" id="pw">Go to weak areas</button>`:''}<button class="btn alt" id="hm">Change mode</button></div></div>`;
   $('#ag').onclick=()=>R.keys?start('weak',weakIds()):start(R.mode);const pw=$('#pw');if(pw)pw.onclick=()=>go('weak');$('#hm').onclick=()=>go('home');
 }
+function IM(k){return (window.IMGS&&IMGS[k])||'img/'+k+'.jpg'}
 function home(){
   app.innerHTML=`<p style="max-width:66ch">If the facts keep slipping, stop studying them as lists. Each organism here is a short story: how it gets in, where it goes, and the one thing that gives it away. Learn the story, then test it four ways. Pick which lectures to include on any mode's start screen.</p>
   <div class="hero">
-  <button class="mode" data-m="one"><img src="img/egg_pinworm.jpg" alt=""><b>One-liners</b>Story or patient in, organism out.</button>
-  <button class="mode" data-m="pic"><img src="img/schisto_haem.jpg" alt=""><b>Pictures</b>Name the egg, stain, smear or rash.</button>
-  <button class="mode" data-m="tx"><img src="img/fal_gam.jpg" alt=""><b>Treatment</b>Drug by organism and by group.</button>
-  <button class="mode" data-m="mix"><img src="img/egg_trichuris.jpg" alt=""><b>Mixed</b>Identify, then treat, route or test.</button>
+  <button class="mode" data-m="one"><img src="${IM('egg_pinworm')}" alt=""><b>One-liners</b>Story or patient in, organism out.</button>
+  <button class="mode" data-m="pic"><img src="${IM('schisto_haem')}" alt=""><b>Pictures</b>Name the egg, stain, smear or rash.</button>
+  <button class="mode" data-m="tx"><img src="${IM('fal_gam')}" alt=""><b>Treatment</b>Drug by organism and by group.</button>
+  <button class="mode" data-m="mix"><img src="${IM('egg_trichuris')}" alt=""><b>Mixed</b>Identify, then treat, route or test.</button>
   </div>
   <p class="meta">${O.length} organisms, diseases and drugs across ${GROUPS.length} groups. Correct answers are marked in blue and wrong picks in gold, always with a label. Every answer is logged in this browser, and anything you miss shows up under Weak areas.</p>`;
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>go(b.dataset.m));
@@ -280,7 +282,7 @@ const hay=o=>[o.n,o.g,...o.l,...factRows(o).map(r=>r[1])].filter(Boolean).join('
 function hl(s){s=esc(s);const t=Q.split(/\s+/).filter(Boolean).map(x=>esc(x).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));if(!t.length)return s;return s.replace(new RegExp('('+t.join('|')+')','gi'),'<mark>$1</mark>')}
 function itemCard(o){
   return `<div class="bi"><h3>${hl(o.n)} <span class="gtag">${esc(o.g)}</span></h3><div class="bow">${hl(o.l[0])}</div>${factsHtml(o,hl)}
-  ${o.img&&o.img.length?`<div class="thumbs">${o.img.map(im=>`<figure><img src="img/${im[0]}.jpg" alt="" data-cap="${esc(im[1])}" loading="lazy"><figcaption>${esc(im[1])}</figcaption></figure>`).join('')}</div>`:''}
+  ${o.img&&o.img.length?`<div class="thumbs">${o.img.map(im=>`<figure><img src="${IM(im[0])}" alt="" data-cap="${esc(im[1])}" loading="lazy"><figcaption>${esc(im[1])}</figcaption></figure>`).join('')}</div>`:''}
   <p class="meta">Slides: ${o.src.map(r=>`<a href="#" data-s="${esc(r)}">${esc(slideLabel(r))}</a>`).join(' · ')}</p></div>`;
 }
 function bindCards(root){
