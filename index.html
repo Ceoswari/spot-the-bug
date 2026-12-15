@@ -139,10 +139,17 @@ function weakCount(){const n=weakIds().length;const c=$('#wc');c.hidden=!n;c.tex
 function record(k,ok){const r=ST[k]||{n:0,m:0,s:0};r.n++;r.t=Date.now();if(ok)r.s++;else{r.m++;r.s=0}ST[k]=r;saveST()}
 
 // ---------- question builders ----------
-function orgChoices(ans,n=5){
-  const pool0=O.filter(o=>o.id!==ans.id&&isDrug(o)===isDrug(ans)&&(!isDrug(ans)||o.cls!==ans.cls));
+// entries that are the same organism: a picture or a route/test could fit either, so they never share a
+// question in Pictures or as field answers; in story questions at most one sibling appears, as a real contrast
+const CLUSTERS=[['b1_sau','b1_mrsa','zf_sau','vr_stss','vr_sss'],['b6_nmm','vr_men'],['fm_mac','sh_mac'],['fm_tb','fm_mdr','fm_ltbi','fm_ept','fm_bcg'],
+ ['fm_cne','sh_ccm'],['vr_ccmv','sh_cmv','vr_cmvi','vr_cmvm'],['vr_ctox','sh_txp'],['zf_cpf','zf_pigbel'],['vr_crub','vr_rub'],['b2_gas','vr_sca','vr_gtss'],
+ ['vr_vzv','vr_zos'],['fm_can','fm_cau'],['sh_gc','sh_dgi'],['sh_sy1','sh_sy2','sh_syl','sh_sy3','sh_nsy'],['vr_ebv','sh_pcnsl'],['sh_ct','sh_lgv']];
+const CL={};CLUSTERS.forEach((c,i)=>c.forEach(id=>CL[id]=i));
+const sib=(a,b)=>a!==b&&CL[a]!==undefined&&CL[a]===CL[b];
+function orgChoices(ans,n=5,strict=false){
+  const pool0=O.filter(o=>o.id!==ans.id&&isDrug(o)===isDrug(ans)&&(!isDrug(ans)||o.cls!==ans.cls)&&!(strict&&sib(o.id,ans.id)));
   const same=shuf(pool0.filter(o=>o.g===ans.g)),other=shuf(pool0.filter(o=>o.g!==ans.g));
-  const d=[];for(const o of [...same.slice(0,3),...other]){if(d.length>=n-1)break;if(!d.some(x=>x.n===o.n))d.push(o)}
+  const d=[];for(const o of [...same.slice(0,3),...other,...same.slice(3)]){if(d.length>=n-1)break;if(d.some(x=>x.n===o.n||CL[x.id]!==undefined&&CL[x.id]===CL[o.id]))continue;if(sib(o.id,ans.id)&&d.some(x=>sib(x.id,ans.id)))continue;d.push(o)}
   return shuf([ans,...d]).map(o=>({t:o.n,o:o.id,ok:o.id===ans.id}));
 }
 // drug families: two choices clash if the main drug of one appears anywhere in the other
@@ -156,12 +163,22 @@ function fams(t){const hits=[];for(const [k,re] of FAM){const m=re.exec(t);if(m)
 function clash(a,b){const A=fams(a),B=fams(b);return a.toLowerCase()===b.toLowerCase()||B.all.has(A.first)||A.all.has(B.first)}
 const secOf=g=>{const s=SECS.find(x=>x[1].includes(g));return s?s[0]:g};
 const txText=o=>(typeof TXS!=='undefined'&&o.id in TXS)?(TXS[o.id]?TXS[o.id][0]:null):o.tx;
-function pickDistinct(ansText,cands,n){const out=[ansText];for(const c of cands){if(out.length>=n)break;if(out.some(x=>clash(x,c)))continue;out.push(c)}return out}
+const toks=t=>new Set((t.toLowerCase().match(/[a-z0-9]{3,}/g)||[]).filter(w=>!['the','and','with','from','for','are','was','its','that','this','into','than','then','not'].includes(w)));
+function routeCat(t){t=t.toLowerCase();
+  if(/sex|genital|partner/.test(t))return'sex';if(/mother|placenta|birth|pregnan|vertical|congenital/.test(t))return'mom';
+  if(/tick|mosquito|fly|flies|sandfly|bug|lice|louse|flea|mite|bite/.test(t))return'vector';
+  if(/inhal|airborne|droplet|aerosol|breath|respiratory/.test(t))return'air';
+  if(/swallow|eat|ingest|food|water|raw|undercook|fecal-oral|milk|meat|fish|pork|beef|oyster|shellfish|produce|oocyst|cyst|pool|gi tract/.test(t))return'gut';
+  if(/saliva|secretion|kiss|person to person|close contact|contact with/.test(t))return'contact';if(/spread from|focus/.test(t))return'spread';if(/environment|soil|mold/.test(t))return'env';
+  if(/skin|wound|penetrat|soil contact|barefoot|scratch|cut/.test(t))return'skin';
+  if(/flora|endogenous|reactivat|own /.test(t))return'flora';if(/hospital|healthcare|catheter|ventilator|surgery/.test(t))return'hosp';return null}
+function similar(a,b){if(a.toLowerCase()===b.toLowerCase())return true;const A=toks(a),B=toks(b);if(!A.size||!B.size)return false;let i=0;A.forEach(w=>{if(B.has(w))i++});return i/Math.min(A.size,B.size)>=0.6}
+function pickDistinct(ansText,cands,n){const out=[ansText];for(const c of cands){if(out.length>=n)break;if(out.some(x=>clash(x,c)||similar(x,c)))continue;out.push(c)}return out}
 const KIND={pzq:'p',alb:'p',ivm:'p',dec:'p',chq:'p',prim:'p',atov:'p',pyri:'p',ampho:'f',azole:'f',echi:'f',gan:'v',acy:'v',sup:'o',anti:'o',ivig:'o',surg:'o'};
 function kind(t){if(/benznidazole|suramin|antimony|artemether|artesunate|triclabendazole|nitazoxanide|paromomycin/i.test(t))return'p';if(/oseltamivir|baloxavir|\bART\b/.test(t))return'v';if(/imiquimod|podophyllin/i.test(t))return'o';const f=fams(t).first;return KIND[f]||(/^[a-z]+$/.test(f)&&f.length<7?'b':'b')}
 function fieldChoices(ans,f,n=5){
   if(f==='tx'){
-    const a=txText(ans);const k=kind(a);const nd=O.filter(o=>!isDrug(o)&&o.id!==ans.id&&txText(o));
+    const a=txText(ans);const k=kind(a);const nd=O.filter(o=>!isDrug(o)&&o.id!==ans.id&&!sib(o.id,ans.id)&&txText(o));
     const sk=shuf(nd.filter(o=>kind(txText(o))===k)),ok=shuf(nd.filter(o=>kind(txText(o))!==k));
     const sameSec=sk.filter(o=>secOf(o.g)===secOf(ans.g)),otherSec=sk.filter(o=>secOf(o.g)!==secOf(ans.g));
     // three of the same drug kind (one or two from the same lecture section, the rest from other topics), then one wild card
@@ -169,9 +186,10 @@ function fieldChoices(ans,f,n=5){
     const ts=pickDistinct(a,[...kindPick.slice(1),...ok.map(txText),...sk.map(txText)],n);
     return shuf(ts.map((t,i)=>({t,o:i?null:ans.id,ok:i===0})));
   }
-  const seen=new Set([ans[f]]);const out=[{t:ans[f],o:ans.id,ok:true}];
-  const nd=O.filter(o=>!isDrug(o));
-  for(const o of [...shuf(nd.filter(o=>o.g===ans.g&&o.id!==ans.id)),...shuf(nd.filter(o=>o.g!==ans.g))]){if(out.length>=n)break;if(!o[f]||seen.has(o[f]))continue;seen.add(o[f]);out.push({t:o[f],o:o.id,ok:false})}
+  // route / test: skip siblings and any text that says nearly the same thing as one already chosen
+  const out=[{t:ans[f],o:ans.id,ok:true}];
+  const nd=O.filter(o=>!isDrug(o)&&o.id!==ans.id&&!sib(o.id,ans.id)&&o[f]);
+  for(const o of [...shuf(nd.filter(o=>o.g===ans.g)).slice(0,2),...shuf(nd.filter(o=>o.g!==ans.g)),...shuf(nd.filter(o=>o.g===ans.g))]){if(out.length>=n)break;if(out.some(x=>similar(x.t,o[f])))continue;if(f==='r'&&(!routeCat(o[f])||routeCat(o[f])===routeCat(ans[f])))continue;out.push({t:o[f],o:o.id,ok:false})}
   return shuf(out);
 }
 const GENERIC=new Set('fever disease infection infections syndrome meningitis pneumonia genital latent early late types type virus viral bacterial and with from the acute chronic congenital neonatal primary secondary tertiary group complex species colitis poisoning toxin food disseminated pneumoniae transplant patients brain skin aids in'.split(' '));
@@ -181,7 +199,7 @@ function nameWords(o){const w=new Set();const main=o.n.replace(/\(.*?\)/g,' ');c
 const stem1=l=>l.replace(/(es|s)$/,'');
 function mask(o,txt){if(!txt)return txt;const ws=[...nameWords(o)];return txt.replace(/[A-Za-z][A-Za-z0-9-]*/g,t=>{const l=t.toLowerCase();for(const w of ws){if(l===w||stem1(l)===stem1(w)||(w.length>5&&Math.abs(l.length-w.length)<=3&&l.slice(0,w.length-2)===w.slice(0,w.length-2)))return '____'}return t})}
 const qOne=o=>({k:o.id,ans:o,stem:mask(o,pick(o.l)),lead:isDrug(o)?'Which drug is this?':'Which one is this?',ch:orgChoices(o)});
-const qPic=(o,im)=>({k:o.id,ans:o,img:im||pick(o.img),lead:'Which one is this?',ch:orgChoices(o)});
+const qPic=(o,im)=>({k:o.id,ans:o,img:im||pick(o.img),lead:'Which one is this?',ch:orgChoices(o,5,true)});
 const qTx=o=>({k:o.id,ans:o,stem:'How do you treat '+o.n+'?',ch:fieldChoices(o,'tx')});
 function qG(g){const k=kind(g.a);const d=shuf(DRUGS);const ts=pickDistinct(g.a,[...d.filter(x=>kind(x)===k).slice(0,6),...d],5);return{k:g.id,g,stem:g.q,ch:shuf(ts.map((t,i)=>({t,ok:i===0,d:t})))}}
 function qR(r){const o=OB[r.o];return{k:o.id,ans:o,stem:'Which one is treated with '+r.d+'?',ch:orgChoices(o)}}
@@ -191,9 +209,11 @@ function qMix(o){
   const T=[];const hasImg=o.img&&o.img.length;
   if(txText(o)){T.push(()=>({k:o.id,ans:o,stem:mask(o,pick(o.l)),lead:'What is the treatment?',ch:fieldChoices(o,'tx')}));
     if(hasImg)T.push(()=>({k:o.id,ans:o,img:pick(o.img),lead:'This was found in your patient. What is the treatment?',ch:fieldChoices(o,'tx')}));}
-  if(o.r&&hasImg)T.push(()=>({k:o.id,ans:o,img:pick(o.img),lead:'This was found in your patient. How did they most likely get it?',ch:fieldChoices(o,'r')}));
-  if(o.dx)T.push(()=>({k:o.id,ans:o,stem:mask(o,pick(o.l)),lead:'How do you confirm it?',ch:fieldChoices(o,'dx')}));
-  if(o.r)T.push(()=>({k:o.id,ans:o,stem:mask(o,pick(o.l)),lead:'How did this patient most likely get it?',ch:fieldChoices(o,'r')}));
+  if(o.r&&routeCat(o.r)&&hasImg)T.push(()=>({k:o.id,ans:o,img:pick(o.img),lead:'This was found in your patient. How did they most likely get it?',ch:fieldChoices(o,'r')}));
+  // route and test questions use a patient case, never the one-liner (it usually states the route itself)
+  const cases=o.l.slice(1);
+  if(o.dx&&cases.length)T.push(()=>({k:o.id,ans:o,stem:mask(o,pick(cases)),lead:'How do you confirm it?',ch:fieldChoices(o,'dx')}));
+  if(o.r&&routeCat(o.r)&&cases.length)T.push(()=>({k:o.id,ans:o,stem:mask(o,pick(cases)),lead:'How did this patient most likely get it?',ch:fieldChoices(o,'r')}));
   return T.length?pick(T)():qOne(o);
 }
 const hardOn=h=>{const a=h.c[h.a][1];return !a||!OB[a]||S.groups.includes(OB[a].g)};
