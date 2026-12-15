@@ -11,6 +11,17 @@
 --band:light-dark(#3b1f5e,#2a1645);--bandink:#fff;--panel:light-dark(#f6f2fa,#1e1828);--line:light-dark(#ddd3e8,#3a3148);
 --acc:light-dark(#b8326a,#f07aa6);--ok:light-dark(#1c5fbf,#7fb0ff);--okbg:light-dark(#e6efff,#16233d);--no:light-dark(#8a5a00,#f0c060);--nobg:light-dark(#fff4d6,#33280f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[hidden]{display:none!important}
+.gtop{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:12px 0 6px}.gtop .gq{margin-left:auto;display:flex;gap:6px}
+.glist{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.gsec{display:grid;grid-template-columns:1fr auto;border-top:1px solid var(--line)}.gsec:first-child{border-top:0}
+.grow{display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--ink);font:15px Inter,sans-serif;text-align:left;padding:10px 12px;min-height:48px;cursor:pointer}
+.grow:hover{background:var(--panel)}.grow .gname{flex:1;font-weight:600}
+.box{width:22px;height:22px;flex:none;border:2px solid var(--line);border-radius:5px;display:grid;place-items:center;font-weight:700;color:#fff;font-size:14px}
+.gsec.on .box,.gsec.some .box{background:var(--band);border-color:var(--band)}
+.gsec.off .gname{color:var(--mute);font-weight:500}
+.gpick{background:none;border:0;border-left:1px solid var(--line);color:var(--acc);font:600 14px Inter,sans-serif;padding:0 16px;min-height:48px;cursor:pointer}
+.gsub{grid-column:1/-1;padding:4px 12px 12px 44px}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -112,7 +123,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let S=store.get('sb-set',null)||{groups:GROUPS.slice(),size:10,recall:false};
+let S=store.get('sb-set',null)||{groups:GROUPS.slice(),recall:false};if(!S.sizes)S.sizes={};
 S.groups=S.groups.filter(g=>GROUPS.includes(g));
 let ST=store.get('sb-stats',{}); // per item {n:answers,m:misses,s:right in a row since last miss,t:time}
 const saveS=()=>store.set('sb-set',S);
@@ -139,7 +150,13 @@ function fieldChoices(ans,f,n=5){
   for(const o of [...shuf(nd.filter(o=>o.g===ans.g&&o.id!==ans.id)),...shuf(nd.filter(o=>o.g!==ans.g))]){if(out.length>=n)break;if(!o[f]||seen.has(o[f]))continue;seen.add(o[f]);out.push({t:o[f],o:o.id,ok:false})}
   return shuf(out);
 }
-const qOne=o=>({k:o.id,ans:o,stem:pick(o.l),lead:isDrug(o)?'Which drug is this?':'Which one is this?',ch:orgChoices(o)});
+const GENERIC=new Set('fever disease infection infections syndrome meningitis pneumonia genital latent early late types type virus viral bacterial and with from the acute chronic congenital neonatal primary secondary tertiary group complex species colitis poisoning toxin food disseminated pneumoniae transplant patients brain skin aids in'.split(' '));
+function nameWords(o){const w=new Set();const main=o.n.replace(/\(.*?\)/g,' ');const par=(o.n.match(/\((.*?)\)/g)||[]).join(' ');
+  (main.match(/[A-Za-z][A-Za-z0-9-]*/g)||[]).forEach(t=>{const l=t.toLowerCase();if(!GENERIC.has(l)&&(l.length>3||/\d/.test(l)||t===t.toUpperCase()&&t.length>1))w.add(l)});
+  (par.match(/[A-Za-z][A-Za-z0-9-]*/g)||[]).forEach(t=>{const l=t.toLowerCase();if((t===t.toUpperCase()&&t.length>1)||/\d/.test(t)&&t.length>2||/worm$|fluke$/.test(l))w.add(l)});return w}
+const stem1=l=>l.replace(/(es|s)$/,'');
+function mask(o,txt){if(!txt)return txt;const ws=[...nameWords(o)];return txt.replace(/[A-Za-z][A-Za-z0-9-]*/g,t=>{const l=t.toLowerCase();for(const w of ws){if(l===w||stem1(l)===stem1(w)||(w.length>5&&Math.abs(l.length-w.length)<=3&&l.slice(0,w.length-2)===w.slice(0,w.length-2)))return '____'}return t})}
+const qOne=o=>({k:o.id,ans:o,stem:mask(o,pick(o.l)),lead:isDrug(o)?'Which drug is this?':'Which one is this?',ch:orgChoices(o)});
 const qPic=(o,im)=>({k:o.id,ans:o,img:im||pick(o.img),lead:'Which one is this?',ch:orgChoices(o)});
 const qTx=o=>({k:o.id,ans:o,stem:'How do you treat '+o.n+'?',ch:fieldChoices(o,'tx')});
 function qG(g){const ds=new Set([g.a]);const out=[{t:g.a,ok:true,d:g.a}];for(const d of shuf(DRUGS)){if(out.length>=5)break;if(!ds.has(d)){ds.add(d);out.push({t:d,ok:false,d})}}return{k:g.id,g,stem:g.q,ch:shuf(out)}}
@@ -148,11 +165,11 @@ const qH=h=>({k:h.id,h,stem:h.q,ch:shuf(h.c.map((c,i)=>({t:c[0],o:c[1],ok:i===h.
 function qMix(o){
   if(isDrug(o))return qOne(o);
   const T=[];const hasImg=o.img&&o.img.length;
-  if(o.tx){T.push(()=>({k:o.id,ans:o,stem:pick(o.l),lead:'What is the treatment?',ch:fieldChoices(o,'tx')}));
+  if(o.tx){T.push(()=>({k:o.id,ans:o,stem:mask(o,pick(o.l)),lead:'What is the treatment?',ch:fieldChoices(o,'tx')}));
     if(hasImg)T.push(()=>({k:o.id,ans:o,img:pick(o.img),lead:'This was found in your patient. What is the treatment?',ch:fieldChoices(o,'tx')}));}
   if(o.r&&hasImg)T.push(()=>({k:o.id,ans:o,img:pick(o.img),lead:'This was found in your patient. How did they most likely get it?',ch:fieldChoices(o,'r')}));
-  if(o.dx)T.push(()=>({k:o.id,ans:o,stem:pick(o.l),lead:'How do you confirm it?',ch:fieldChoices(o,'dx')}));
-  if(o.r)T.push(()=>({k:o.id,ans:o,stem:pick(o.l),lead:'How did this patient most likely get it?',ch:fieldChoices(o,'r')}));
+  if(o.dx)T.push(()=>({k:o.id,ans:o,stem:mask(o,pick(o.l)),lead:'How do you confirm it?',ch:fieldChoices(o,'dx')}));
+  if(o.r)T.push(()=>({k:o.id,ans:o,stem:mask(o,pick(o.l)),lead:'How did this patient most likely get it?',ch:fieldChoices(o,'r')}));
   return T.length?pick(T)():qOne(o);
 }
 const hardOn=h=>{const a=h.c[h.a][1];return !a||!OB[a]||S.groups.includes(OB[a].g)};
@@ -183,32 +200,50 @@ let R=null;
 function start(mode,keys){
   let b;
   if(keys){const fs=keys.map(itemMaker).filter(Boolean);b=makeRound(fs,Math.max(10,fs.length))}
-  else{const fs=pool(mode);b=makeRound(fs,S.size==='all'?fs.length:S.size)}
+  else{const fs=pool(mode);b=makeRound(fs,roundSize(mode,fs.length))}
   if(!b.qs.length){app.innerHTML=`<div class="empty"><p>${keys?'No weak areas right now. Nice.':'Nothing here yet. Turn on at least one group.'}</p><button class="btn" id="bk">Back</button></div>`;$('#bk').onclick=()=>go(keys?'weak':mode);return}
   R={mode,keys,qs:b.qs,i:0,right:0,missed:[],unique:b.unique};show();
 }
-function groupChips(){
-  return SECS.map(([sec,gs],si)=>`<div class="sec"><h3>${esc(sec)}<button data-sa="${si}">${gs.every(g=>S.groups.includes(g))?'none':'all'}</button></h3><div class="bar">${gs.map(g=>`<button class="chip" data-g="${esc(g)}" aria-pressed="${S.groups.includes(g)}">${esc(g)} <span class="meta">${O.filter(o=>o.g===g).length}</span></button>`).join('')}</div></div>`).join('')+
-  `<div class="bar"><button class="chip" id="gall">Select every group</button><button class="chip" id="gnone">Clear</button></div>`;
+// group picker: one row per lecture section, tap the row to turn the whole section on or off,
+// "Pick" opens its groups; counts are for the tab you are on
+let OPEN=new Set(),PMODE=null;
+function countFor(mode,gs){const keep=S.groups;S.groups=gs;const n=mode?pool(mode).length:O.filter(o=>gs.includes(o.g)).length;S.groups=keep;return n}
+function groupChips(mode){
+  PMODE=mode;
+  const total=countFor(mode,S.groups);
+  const rows=SECS.map(([sec,gs],si)=>{
+    const live=gs.filter(g=>countFor(mode,[g])>0);if(!live.length)return '';
+    const on=live.filter(g=>S.groups.includes(g)).length;const state=on===0?'off':on===live.length?'on':'some';
+    const n=countFor(mode,live);
+    return `<div class="gsec ${state}"><button class="grow" data-sa="${si}" aria-pressed="${state==='on'}">
+      <span class="box" aria-hidden="true">${state==='on'?'&#10003;':state==='some'?'&ndash;':''}</span>
+      <span class="gname">${esc(sec)}</span><span class="meta">${state==='some'?on+' of '+live.length+' groups, ':''}${n} q</span></button>
+      ${live.length>1?`<button class="gpick" data-open="${si}" aria-expanded="${OPEN.has(si)}">${OPEN.has(si)?'Done':'Pick'}</button>`:''}
+      ${OPEN.has(si)?`<div class="bar gsub">${live.map(g=>`<button class="chip" data-g="${esc(g)}" aria-pressed="${S.groups.includes(g)}">${esc(g)} <span class="meta">${countFor(mode,[g])}</span></button>`).join('')}</div>`:''}</div>`}).join('');
+  return `<div class="gtop"><b>What to include</b><span class="meta">${total} ${mode?'questions':'entries'} selected</span>
+    <span class="gq"><button class="chip" id="gall">Everything</button><button class="chip" id="gnone">Clear</button></span></div><div class="glist">${rows}</div>`;
 }
 function bindGroups(after){
+  const live=gs=>gs.filter(g=>countFor(PMODE,[g])>0);
   app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g;S.groups=S.groups.includes(g)?S.groups.filter(x=>x!==g):[...S.groups,g];saveS();after()});
-  app.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const gs=SECS[+b.dataset.sa][1];const on=gs.every(g=>S.groups.includes(g));S.groups=on?S.groups.filter(g=>!gs.includes(g)):[...new Set([...S.groups,...gs])];saveS();after()});
+  app.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>{const gs=live(SECS[+b.dataset.sa][1]);const on=gs.every(g=>S.groups.includes(g));S.groups=on?S.groups.filter(g=>!gs.includes(g)):[...new Set([...S.groups,...gs])];saveS();after()});
+  app.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const i=+b.dataset.open;OPEN.has(i)?OPEN.delete(i):OPEN.add(i);after()});
   $('#gall').onclick=()=>{S.groups=GROUPS.slice();saveS();after()};$('#gnone').onclick=()=>{S.groups=[];saveS();after()};
 }
 const INFO={one:['One-liners','Read a one-line story or a patient from the lecture cases, then pick what it is.'],
 pic:['Pictures','Eggs, smears, stains, cultures, rashes and scans from the slides. Name it.'],
 tx:['Treatment','Drug for each organism, drug for each group, and which organism goes with an unusual drug.'],
 mix:['Mixed','Two- and three-step questions: identify it from a story or picture, then give the treatment, the route or the test. Includes harder case questions.']};
+function roundSize(mode,n){const v=S.sizes[mode]||10;return v==='all'||v>=n?n:v}
 function intro(mode){
-  const n=pool(mode).length;
-  app.innerHTML=`<h2 style="font-size:28px;margin-bottom:6px">${INFO[mode][0]}</h2><p>${INFO[mode][1]}</p>${groupChips()}
-  <div class="bar"><span class="meta">Round:</span>${[10,20,'all'].map(v=>`<button class="chip" data-n="${v}" aria-pressed="${S.size==v}">${v==='all'?'All':v+' questions'}</button>`).join('')}
+  const n=pool(mode).length;const cur=S.sizes[mode]||10;
+  const opts=[10,20].filter(v=>v<n);const sel=cur==='all'||cur>=n?'all':cur;
+  app.innerHTML=`<h2 style="font-size:28px;margin-bottom:6px">${INFO[mode][0]}</h2><p>${INFO[mode][1]}</p>${groupChips(mode)}
+  <div class="bar" style="margin-top:12px"><span class="meta">Round:</span>${opts.map(v=>`<button class="chip" data-n="${v}" aria-pressed="${sel===v}">${v} questions</button>`).join('')}<button class="chip" data-n="all" aria-pressed="${sel==='all'}">All ${n}</button>
   <button class="chip" id="rc" aria-pressed="${S.recall}">Recall first (hide choices until I'm ready)</button></div>
-  <p class="meta">${n} different questions in the groups you picked.${n&&S.size!=='all'&&n<S.size?` That is fewer than ${S.size}, so once you have seen them all they come back in a new order.`:''}</p>
-  <div class="bar" style="margin-top:8px"><button class="btn" id="go">Start round</button></div>`;
+  <div class="bar" style="margin-top:8px"><button class="btn" id="go" ${n?'':'disabled'}>Start ${n?roundSize(mode,n)+' questions':''}</button></div>`;
   bindGroups(()=>intro(mode));
-  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{S.size=b.dataset.n==='all'?'all':+b.dataset.n;saveS();intro(mode)});
+  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{S.sizes[mode]=b.dataset.n==='all'?'all':+b.dataset.n;saveS();intro(mode)});
   $('#rc').onclick=()=>{S.recall=!S.recall;saveS();intro(mode)};
   $('#go').onclick=()=>start(mode);
 }
@@ -236,6 +271,7 @@ const factsHtml=(o,f=esc)=>`<div class="facts">${factRows(o).filter(r=>r[1]).map
 const orgBlock=o=>`<div class="bow"><b>${esc(o.n)}:</b> ${esc(o.l[0])}</div>${factsHtml(o)}`;
 function drugUse(d){const k=d.split(' ')[0].toLowerCase().replace(/[()]/g,'');return O.filter(o=>!isDrug(o)&&o.tx&&o.tx.toLowerCase().includes(k)).map(o=>o.n)}
 function answer(i){
+  {const rv=$('#rv');if(rv)rv.remove();$('#ch').hidden=false}
   const q=R.qs[R.i];const c=q.ch[i];const ok=c.ok;
   app.querySelectorAll('#ch button').forEach((b,j)=>{b.disabled=true;const cj=q.ch[j];if(cj.ok){b.classList.add('ok');b.querySelector('.tag').textContent='Correct answer'}else if(j===i){b.classList.add('no');b.querySelector('.tag').textContent='Your pick'}});
   record(q.k,ok);
@@ -292,7 +328,7 @@ function bindCards(root){
 function list(){
   app.innerHTML=`<p>Every organism, disease and drug with its one-liner, pictures, treatment and slides. Search by name or by any clue: a food, an animal, a rash, a drug, a stain.</p>
   <input class="search" id="q" type="search" placeholder="Search, e.g. raccoon, raw fish, painless ulcer, doxycycline" value="${esc(Q)}" aria-label="Search the study list">
-  <details style="margin:10px 0" id="gf"><summary class="meta" style="cursor:pointer;min-height:32px">Filter by group (${S.groups.length} of ${GROUPS.length} on)</summary>${groupChips()}</details>
+  <details style="margin:10px 0" id="gf"><summary class="meta" style="cursor:pointer;min-height:32px">Filter by group (${S.groups.length} of ${GROUPS.length} on)</summary>${groupChips(null)}</details>
   <p class="meta" id="qn"></p><div id="res"></div>`;
   const q=$('#q');
   q.oninput=()=>{Q=q.value.trim();render()};
