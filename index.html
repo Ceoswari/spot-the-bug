@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spot the parasite</title>
+<meta name="claude:search" content="A click-through recognition and recall quiz for parasites and vector-borne infections. Pick the organism from a one-line story, name the egg or smear in a microscope picture, match drugs to organisms, or answer mixed second and third order questions. Every answer shows the lecture slides it came from. Flashcard and quiz style study tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141019);--ink:light-dark(#1d1626,#eee9f4);--mute:light-dark(#5d5568,#b3aabd);
+--band:light-dark(#3b1f5e,#2a1645);--bandink:#fff;--panel:light-dark(#f6f2fa,#1e1828);--line:light-dark(#ddd3e8,#3a3148);
+--acc:light-dark(#b8326a,#f07aa6);--ok:light-dark(#1c5fbf,#7fb0ff);--okbg:light-dark(#e6efff,#16233d);--no:light-dark(#8a5a00,#f0c060);--nobg:light-dark(#fff4d6,#33280f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.08;margin:0}
+header{background:var(--band);color:var(--bandink);padding:22px max(4vw,16px) 0}
+header h1{font-size:clamp(30px,5vw,46px)}
+header p{margin:6px 0 14px;max-width:62ch;opacity:.9}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;color:#fff;border:0;border-bottom:4px solid transparent;padding:10px 12px;font:600 15px Inter,sans-serif;cursor:pointer;min-height:44px}
+nav button[aria-pressed=true]{border-bottom-color:#f07aa6;background:rgba(255,255,255,.08)}
+main{max-width:1000px;margin:0 auto;padding:18px max(3vw,16px) 60px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:20px;padding:6px 12px;font:14px Inter,sans-serif;cursor:pointer;min-height:36px}
+.chip[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:11px 18px;font:600 16px Inter,sans-serif;cursor:pointer;min-height:44px}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.meta{color:var(--mute);font-size:14px}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg)}
+.stem{font-size:18px;margin:0 0 14px}
+.pic{display:block;max-width:100%;max-height:52vh;margin:0 auto 14px;border-radius:8px;cursor:zoom-in}
+.ch{display:grid;gap:8px}
+.ch button{text-align:left;background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:9px;padding:11px 14px;font:16px Inter,sans-serif;cursor:pointer;min-height:48px}
+.ch button:hover:not(:disabled){border-color:var(--acc)}
+.ch button.ok{border-color:var(--ok);background:var(--okbg)}
+.ch button.no{border-color:var(--no);background:var(--nobg)}
+.ch button .tag{float:right;font-weight:700;font-size:13px;margin-left:8px}
+.ch button.ok .tag{color:var(--ok)}.ch button.no .tag{color:var(--no)}
+.prog{height:8px;background:var(--panel);border-radius:4px;overflow:hidden;margin:6px 0 14px}
+.prog i{display:block;height:100%;background:var(--acc)}
+.exp{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.verdict{font-weight:700;font-size:18px;margin-bottom:6px}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--no)}
+.bow{background:var(--panel);border-radius:9px;padding:12px 14px;margin:8px 0}
+.bow b{color:var(--acc)}
+.facts{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:8px 0;font-size:15px}
+.facts span{color:var(--mute);font-weight:600}
+.cross{border-left:4px solid var(--no);padding:8px 12px;margin:10px 0;background:var(--nobg);border-radius:0 8px 8px 0;font-size:15px}
+.slides{display:flex;gap:10px;overflow-x:auto;padding:4px 0 8px;scroll-snap-type:x mandatory}
+.slides figure{margin:0;flex:0 0 min(300px,78%);scroll-snap-align:start}
+.slides img{width:100%;border:1px solid var(--line);border-radius:6px;cursor:zoom-in;display:block}
+.slides figcaption{font-size:13px;color:var(--mute);margin-top:3px}
+.next{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.thumbs figure{margin:0;width:150px}.thumbs img{width:150px;height:110px;object-fit:cover;border-radius:6px;cursor:zoom-in}
+.thumbs figcaption{font-size:13px;color:var(--mute)}
+#lb{position:fixed;inset:0;background:rgba(10,6,16,.92);display:none;align-items:center;justify-content:center;flex-direction:column;padding:16px;z-index:9}
+#lb.on{display:flex}#lb img{max-width:100%;max-height:85vh;background:#fff;border-radius:6px}
+#lb p{color:#fff;margin:8px 0 0;text-align:center}#lb button{position:absolute;top:10px;right:12px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:10px 0 16px}
+.mode{border:2px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;background:var(--panel);text-align:left;color:var(--ink);font:15px Inter,sans-serif}
+.mode:hover{border-color:var(--acc)}.mode b{display:block;font:600 19px Literata,Georgia,serif;margin-bottom:4px}
+.mode img{width:100%;height:110px;object-fit:cover;border-radius:7px;margin-bottom:8px;display:block}
+.browse h2{font-size:24px;margin:22px 0 8px}
+.bi{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.bi h3{margin:0 0 4px;font-size:17px}
+.sum{font-size:20px}
+.miss li{margin:3px 0}
+@media(prefers-reduced-motion:no-preference){.prog i{transition:width .3s}}
+</style></head><body>
+<header>
+<h1>Spot the parasite</h1>
+<p>Read the one-line story, look at the egg, name the drug. Every answer shows the slides it came from in Parasitology I, Parasitology II and Vector-borne Illnesses.</p>
+<nav id="nav">
+<button data-v="home" aria-pressed="true">Start</button>
+<button data-v="one">One-liners</button>
+<button data-v="pic">Pictures</button>
+<button data-v="tx">Treatment</button>
+<button data-v="mix">Mixed</button>
+<button data-v="list">Study list</button>
+</nav>
+</header>
+<main id="app"></main>
+<div id="lb" role="dialog" aria-modal="true" aria-label="Enlarged image"><button class="btn alt" id="lbx" style="color:#fff;border-color:#fff">Close</button><img id="lbi" alt=""><p id="lbc"></p></div>
+<script src="data.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const OB=Object.fromEntries(O.map(o=>[o.id,o]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let S=store.get('pq-set',{groups:GROUPS.slice(),size:10,recall:false});
+let miss=store.get('pq-miss',{});
+const saveS=()=>store.set('pq-set',S);
+const saveM=()=>store.set('pq-miss',miss);
+const slideLabel=r=>{const [d,p]=r.split('-');return DECK[d]+', slide '+p};
+const active=()=>O.filter(o=>S.groups.includes(o.g));
+
+// ---------- question builders ----------
+function orgChoices(ans,n=5){
+  const same=shuf(O.filter(o=>o.id!==ans.id&&o.g===ans.g));
+  const other=shuf(O.filter(o=>o.id!==ans.id&&o.g!==ans.g));
+  const pool=[...same.slice(0,3),...other];
+  const d=[];for(const o of pool){if(d.length>=n-1)break;if(!d.includes(o))d.push(o)}
+  return shuf([ans,...d]).map(o=>({t:o.n,o:o.id,ok:o.id===ans.id}));
+}
+function fieldChoices(ans,f,n=5){
+  const seen=new Set([ans[f]]);const out=[{t:ans[f],o:ans.id,ok:true}];
+  const pool=[...shuf(O.filter(o=>o.g===ans.g&&o.id!==ans.id)),...shuf(O.filter(o=>o.g!==ans.g))];
+  for(const o of pool){if(out.length>=n)break;if(!o[f]||seen.has(o[f]))continue;seen.add(o[f]);out.push({t:o[f],o:o.id,ok:false})}
+  return shuf(out);
+}
+const qOne=o=>({k:'one-'+o.id,ans:o,stem:pick(o.l),lead:'Which organism is this?',ch:orgChoices(o)});
+function qPic(o){const im=pick(o.img);return{k:'pic-'+o.id,ans:o,img:im,lead:'Which organism is this?',ch:orgChoices(o)}}
+const qTx=o=>({k:'tx-'+o.id,ans:o,stem:'How do you treat '+o.n+'?',ch:fieldChoices(o,'tx')});
+function qG(g){const ds=new Set([g.a]);const out=[{t:g.a,ok:true,d:g.a}];for(const d of shuf(DRUGS)){if(out.length>=5)break;if(!ds.has(d)){ds.add(d);out.push({t:d,ok:false,d})}}return{k:'g-'+g.id,g,stem:g.q,ch:shuf(out)}}
+function qR(r){const o=OB[r.o];return{k:'r-'+r.id,ans:o,stem:'Which one is treated with '+r.d+'?',ch:orgChoices(o)}}
+const qH=h=>({k:'h-'+h.id,h,stem:h.q,ch:shuf(h.c.map((c,i)=>({t:c[0],o:c[1],ok:i===h.a})))});
+function qMix(o){
+  const T=[];
+  if(o.tx){T.push(()=>({k:'m1-'+o.id,ans:o,stem:pick(o.l),lead:'What is the treatment?',ch:fieldChoices(o,'tx')}));
+    if(o.img.length)T.push(()=>({k:'m2-'+o.id,ans:o,img:pick(o.img),lead:'This was found in your patient. What is the treatment?',ch:fieldChoices(o,'tx')}));}
+  if(o.img.length)T.push(()=>({k:'m3-'+o.id,ans:o,img:pick(o.img),lead:'This was found in your patient. How did they most likely get it?',ch:fieldChoices(o,'r')}));
+  if(o.dx)T.push(()=>({k:'m4-'+o.id,ans:o,stem:pick(o.l),lead:'How do you confirm it?',ch:fieldChoices(o,'dx')}));
+  T.push(()=>({k:'m5-'+o.id,ans:o,stem:pick(o.l),lead:'How did this patient most likely get it?',ch:fieldChoices(o,'r')}));
+  return pick(T)();
+}
+function build(mode,onlyMiss){
+  let os=active();
+  if(onlyMiss)os=O.filter(o=>miss[o.id]);
+  let qs=[];
+  if(mode==='one')qs=os.map(qOne);
+  if(mode==='pic')qs=os.filter(o=>o.img.length).flatMap(o=>o.img.map(im=>({k:'pic-'+o.id,ans:o,img:im,lead:'Which organism is this?',ch:orgChoices(o)})));
+  if(mode==='tx'){qs=os.filter(o=>o.tx).map(qTx);if(!onlyMiss)qs=qs.concat(GDRUG.map(qG),RDRUG.filter(r=>S.groups.includes(OB[r.o].g)).map(qR));else qs=qs.concat(GDRUG.filter(g=>miss[g.id]).map(qG))}
+  if(mode==='mix'){qs=os.map(qMix);if(!onlyMiss)qs=qs.concat(HARD.map(qH));else qs=qs.concat(HARD.filter(h=>miss[h.id]).map(qH))}
+  qs=shuf(qs);
+  return S.size==='all'?qs:qs.slice(0,S.size);
+}
+
+// ---------- quiz runner ----------
+let R=null;
+function start(mode,onlyMiss){
+  const qs=build(mode,onlyMiss);
+  if(!qs.length){app.innerHTML=`<div class="card"><p>Nothing to practice yet${onlyMiss?': no misses saved for this mode. Nice.':'. Turn on at least one group.'}</p><button class="btn" id="bk">Back</button></div>`;$('#bk').onclick=()=>go(mode);return}
+  R={mode,qs,i:0,right:0,missed:[],onlyMiss};show();
+}
+function settings(mode){
+  return `<div class="bar">${GROUPS.map(g=>`<button class="chip" data-g="${esc(g)}" aria-pressed="${S.groups.includes(g)}">${esc(g)}</button>`).join('')}</div>
+  <div class="bar"><span class="meta">Round:</span>${[10,20,'all'].map(n=>`<button class="chip" data-n="${n}" aria-pressed="${S.size==n}">${n==='all'?'All':n+' questions'}</button>`).join('')}
+  ${mode!=='list'?`<button class="chip" id="rc" aria-pressed="${S.recall}">Recall first (hide choices until I'm ready)</button>`:''}</div>`;
+}
+function bindSettings(mode){
+  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g;S.groups=S.groups.includes(g)?S.groups.filter(x=>x!==g):[...S.groups,g];saveS();go(mode)});
+  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{S.size=b.dataset.n==='all'?'all':+b.dataset.n;saveS();go(mode)});
+  const rc=$('#rc');if(rc)rc.onclick=()=>{S.recall=!S.recall;saveS();go(mode)};
+}
+const INFO={one:['One-liners','Read a one-line story or a patient from the lecture cases, then pick the organism.'],
+pic:['Pictures','Eggs, smears, larvae and a few classic clinical photos from the slides. Name the organism.'],
+tx:['Treatment','Drug for each organism, drug for each group, and which organism goes with an unusual drug.'],
+mix:['Mixed','Two- and three-step questions: identify it from a story or picture, then give the treatment, the route or the test. Includes ten harder case questions.']};
+function intro(mode){
+  const n=Object.keys(miss).length;
+  app.innerHTML=`<h2 style="font-size:28px;margin-bottom:6px">${INFO[mode][0]}</h2><p>${INFO[mode][1]}</p>${settings(mode)}
+  <div class="bar" style="margin-top:14px"><button class="btn" id="go">Start round</button>${n?`<button class="btn alt" id="gm">Practice my misses (${n})</button>`:''}</div>`;
+  bindSettings(mode);$('#go').onclick=()=>start(mode);const gm=$('#gm');if(gm)gm.onclick=()=>start(mode,true);
+}
+function imgTag(im,cls='pic'){return `<img class="${cls}" src="img/${im[0]}.jpg" alt="Microscope or clinical image" data-cap="">`}
+function show(){
+  const q=R.qs[R.i];const pct=Math.round(R.i/R.qs.length*100);
+  app.innerHTML=`<div class="meta">Question ${R.i+1} of ${R.qs.length} · ${R.right} right</div><div class="prog"><i style="width:${pct}%"></i></div>
+  <div class="card">${q.img?`<img class="pic" src="img/${q.img[0]}.jpg" alt="Image to identify">`:''}
+  ${q.stem?`<p class="stem">${esc(q.stem)}</p>`:''}${q.lead?`<p class="stem"><b>${esc(q.lead)}</b></p>`:''}
+  ${S.recall?`<div id="rv"><p class="meta">Say your answer out loud first.</p><button class="btn" id="showch">Show choices</button></div>`:''}
+  <div class="ch" id="ch" ${S.recall?'hidden':''}>${q.ch.map((c,i)=>`<button data-i="${i}">${esc(c.t)}<span class="tag"></span></button>`).join('')}</div>
+  <div id="ex"></div></div>`;
+  if(S.recall)$('#showch').onclick=()=>{$('#rv').remove();$('#ch').hidden=false;$('#ch button').focus()};
+  app.querySelectorAll('#ch button').forEach(b=>b.onclick=()=>answer(+b.dataset.i));
+  app.querySelectorAll('img.pic').forEach(i=>i.onclick=()=>lb(i.src,''));
+}
+function slidesHtml(src){return `<p style="margin:12px 0 4px"><b>Where this is in the lectures</b> <span class="meta">(tap a slide to enlarge)</span></p>
+  <div class="slides">${src.map(r=>`<figure><img src="slides/${r}.jpg" alt="${esc(slideLabel(r))}" data-cap="${esc(slideLabel(r))}" loading="lazy"><figcaption>${esc(slideLabel(r))}</figcaption></figure>`).join('')}</div>`}
+function orgBlock(o){
+  return `<div class="bow"><b>${esc(o.n)}:</b> ${esc(o.l[0])}</div>
+  <div class="facts"><div><span>Gets in: </span>${esc(o.r)}</div>${o.v?`<div><span>Vector: </span>${esc(o.v)}</div>`:''}${o.dx?`<div><span>Find it: </span>${esc(o.dx)}</div>`:''}<div><span>Treat: </span>${esc(o.tx||'No regimen given in the lecture')}</div>${o.look?`<div><span>Don't confuse: </span>${esc(o.look)}</div>`:''}</div>`;
+}
+function drugUse(d){const k=d.split(' ')[0].toLowerCase().replace(/[()]/g,'');const hits=O.filter(o=>o.tx&&o.tx.toLowerCase().includes(k==='dec'?'dec':k)).map(o=>o.n);return hits}
+function answer(i){
+  const q=R.qs[R.i];const c=q.ch[i];const ok=c.ok;
+  app.querySelectorAll('#ch button').forEach((b,j)=>{b.disabled=true;const cj=q.ch[j];if(cj.ok){b.classList.add('ok');b.querySelector('.tag').textContent='Correct answer'}else if(j===i){b.classList.add('no');b.querySelector('.tag').textContent='Your pick'}});
+  const key=q.g?q.g.id:q.h?q.h.id:q.ans.id;
+  if(ok){R.right++;if(R.onlyMiss&&miss[key]){delete miss[key];saveM()}}else{miss[key]=(miss[key]||0)+1;saveM();R.missed.push(q)}
+  let h=`<div class="verdict ${ok?'ok':'no'}">${ok?'Correct':'Not quite'}: ${esc(q.ch.find(x=>x.ok).t)}</div>`;
+  let src=[];
+  if(q.g){h+=`<div class="bow">${esc(q.g.why)}</div>`;src=q.g.src;
+    if(!ok){const u=drugUse(c.d);h+=`<div class="cross"><b>${esc(c.t)}</b> ${u.length?'is the drug for: '+esc(u.join(', ')):'is not the bucket for this group.'}</div>`}}
+  else if(q.h){h+=`<div class="bow">${esc(q.h.why)}</div>`;src=q.h.src;
+    if(!ok&&c.o){const w=OB[c.o];h+=`<div class="cross">Your pick points to <b>${esc(w.n)}</b>: ${esc(w.l[0])}</div>`}}
+  else{const o=q.ans;h+=orgBlock(o);src=o.src;
+    if(q.img)h+=`<p class="meta" style="margin:4px 0">In the picture: ${esc(q.img[1])}</p>`;
+    if(!ok&&c.o&&c.o!==o.id){const w=OB[c.o];h+=`<div class="cross">You picked <b>${esc(w.n)}</b>. Its story: ${esc(w.l[0])}${w.look?' <br>Tell them apart: '+esc(w.look):''}</div>`}
+    if(!ok&&q.k.startsWith('tx-')===false&&o.img.length&&!q.img)h+=`<div class="thumbs">${o.img.map(im=>`<figure><img src="img/${im[0]}.jpg" alt="" data-cap="${esc(im[1])}"><figcaption>${esc(im[1])}</figcaption></figure>`).join('')}</div>`;}
+  h+=slidesHtml(src);
+  h+=`<div class="next"><button class="btn" id="nx">${R.i+1<R.qs.length?'Next question':'See results'}</button></div>`;
+  $('#ex').innerHTML=`<div class="exp">${h}</div>`;
+  $('#ex').querySelectorAll('img').forEach(im=>im.onclick=()=>lb(im.src,im.dataset.cap||''));
+  $('#nx').onclick=()=>{R.i++;R.i<R.qs.length?show():done()};$('#nx').focus({preventScroll:true});
+}
+function done(){
+  const n=R.qs.length;
+  app.innerHTML=`<div class="card"><p class="sum"><b>${R.right} of ${n}</b> right.</p>
+  ${R.missed.length?`<p>Worth another look:</p><ul class="miss">${R.missed.map(q=>`<li>${esc(q.ans?q.ans.n:(q.g?q.g.a:q.ch.find(x=>x.ok).t))}</li>`).join('')}</ul>`:'<p>Clean round.</p>'}
+  <div class="bar"><button class="btn" id="ag">New round</button>${Object.keys(miss).length?`<button class="btn alt" id="pm">Practice my misses</button>`:''}<button class="btn alt" id="hm">Change mode</button></div></div>`;
+  $('#ag').onclick=()=>start(R.mode);const pm=$('#pm');if(pm)pm.onclick=()=>start(R.mode,true);$('#hm').onclick=()=>go('home');
+}
+function home(){
+  app.innerHTML=`<p style="max-width:66ch">If the facts keep slipping, stop studying them as lists. Each organism here is a short story: how it gets in, where it goes, and the one thing that gives it away. Learn the story, then test it four ways.</p>
+  <div class="hero">
+  <button class="mode" data-m="one"><img src="img/egg_pinworm.jpg" alt=""><b>One-liners</b>Story or patient in, organism out.</button>
+  <button class="mode" data-m="pic"><img src="img/schisto_haem.jpg" alt=""><b>Pictures</b>Name the egg, larva or smear.</button>
+  <button class="mode" data-m="tx"><img src="img/fal_gam.jpg" alt=""><b>Treatment</b>Drug by organism and by group.</button>
+  <button class="mode" data-m="mix"><img src="img/egg_trichuris.jpg" alt=""><b>Mixed</b>Identify, then treat, route or test.</button>
+  </div>
+  <p class="meta">Correct answers are marked in blue and wrong picks in gold, always with a label. Misses are saved in this browser so you can practice only those.${Object.keys(miss).length?` <button class="chip" id="clr">Clear saved misses (${Object.keys(miss).length})</button>`:''}</p>`;
+  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>go(b.dataset.m));
+  const c=$('#clr');if(c)c.onclick=()=>{miss={};saveM();home()};
+}
+function list(){
+  app.innerHTML=`<p>Every organism with its one-liner, picture, treatment and slides. Read a group, then quiz it.</p>`+GROUPS.map(g=>`<section class="browse"><h2>${esc(g)}</h2>${O.filter(o=>o.g===g).map(o=>`<div class="bi"><h3>${esc(o.n)}</h3>${orgBlock(o).replace(/<div class="bow"><b>[^<]*<\/b>/,'<div class="bow">')}
+  ${o.img.length?`<div class="thumbs">${o.img.map(im=>`<figure><img src="img/${im[0]}.jpg" alt="" data-cap="${esc(im[1])}" loading="lazy"><figcaption>${esc(im[1])}</figcaption></figure>`).join('')}</div>`:''}
+  <p class="meta">Slides: ${o.src.map(r=>`<a href="#" data-s="${r}">${esc(slideLabel(r))}</a>`).join(' · ')}</p></div>`).join('')}</section>`).join('');
+  app.querySelectorAll('.thumbs img').forEach(im=>im.onclick=()=>lb(im.src,im.dataset.cap));
+  app.querySelectorAll('[data-s]').forEach(a=>a.onclick=e=>{e.preventDefault();lb('slides/'+a.dataset.s+'.jpg',slideLabel(a.dataset.s))});
+}
+function lb(src,cap){$('#lbi').src=src;$('#lbc').textContent=cap;$('#lb').classList.add('on');$('#lbx').focus()}
+$('#lbx').onclick=()=>$('#lb').classList.remove('on');
+$('#lb').onclick=e=>{if(e.target.id==='lb')$('#lb').classList.remove('on')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#lb').classList.remove('on');
+  if(R&&!$('#lb').classList.contains('on')&&/^[1-5]$/.test(e.key)){const b=app.querySelector(`#ch button[data-i="${+e.key-1}"]`);if(b&&!b.disabled&&!$('#ch').hidden)b.click()}});
+function go(v){
+  R=null;document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+  if(v==='home')home();else if(v==='list')list();else intro(v);
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+go('home');
+}
+</script>
+</body></html>
