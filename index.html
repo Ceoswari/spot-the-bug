@@ -162,7 +162,7 @@ function record(k,ok,fmt){mergeST();const r=ST[k]||{n:0,m:0,s:0};const now=Date.
 // entries that are the same organism: a picture or a route/test could fit either, so they never share a
 // question in Pictures or as field answers; in story questions at most one sibling appears, as a real contrast
 const CLUSTERS=[['b1_sau','b1_mrsa','zf_sau','vr_stss','vr_sss'],['b6_nmm','vr_men'],['fm_mac','sh_mac'],['fm_tb','fm_mdr','fm_ltbi','fm_ept','fm_bcg'],
- ['fm_cne','sh_ccm'],['vr_ccmv','sh_cmv','vr_cmvi','vr_cmvm','fx_cmvgi'],['fm_his','fx_dhis'],['vr_mea','fx_cmea'],['vr_parvo','fx_pgss'],['vr_ctox','sh_txp'],['zf_cpf','zf_pigbel','bx_cpg'],['bx_gbs','vr_gbs'],['vr_crub','vr_rub'],['b2_gas','vr_sca','vr_gtss'],
+ ['fm_cne','sh_ccm'],['vr_ccmv','sh_cmv','vr_cmvi','vr_cmvm','fx_cmvgi'],['fm_his','fx_dhis'],['vr_mea','fx_cmea'],['vr_parvo','fx_pgss'],['vr_ctox','sh_txp'],['zf_cpf','bx_cpg'],['bx_gbs','vr_gbs'],['vr_crub','vr_rub'],['b2_gas','vr_sca','vr_gtss'],
  ['vr_vzv','vr_zos'],['fm_can','fm_cau'],['sh_gc','sh_dgi'],['sh_sy1','sh_sy2','sh_syl','sh_sy3','sh_nsy'],['vr_ebv','sh_pcnsl'],['sh_ct','sh_lgv'],['b1_efs','b1_vre']];
 const CL={};CLUSTERS.forEach((c,i)=>c.forEach(id=>CL[id]=i));
 const sib=(a,b)=>a!==b&&CL[a]!==undefined&&CL[a]===CL[b];
